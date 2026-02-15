@@ -11,14 +11,14 @@ from datetime import datetime
 import requests
 from bs4 import BeautifulSoup
 import sys
+import io
 
-# Pokus o import modulu pre šípky
-HAS_KEYBOARD = False
-try:
-    import keyboard
-    HAS_KEYBOARD = True
-except ImportError:
-    pass
+# Nastavenie UTF-8 encoding pre Windows terminál
+if sys.platform == 'win32':
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+    sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8')
+
+# Modul keyboard nie je potrebný - používame jednoduchý číselný vstup
 
 # Cesty k súborom
 POLOHA_FILE = "poloha.json"
@@ -206,8 +206,7 @@ def zobraz_menu(vybrana_polozka):
     
     print()
     print("=" * 60)
-    print("Použite šípky ↑↓ na výber a Enter na potvrdenie")
-    print("Alebo zadajte číslo položky (1-5)")
+    print("Zadajte číslo položky (1-5) a stlačte Enter")
 
 
 def hlavne_menu():
@@ -217,60 +216,21 @@ def hlavne_menu():
     while True:
         zobraz_menu(vybrana_polozka)
         
-        if HAS_KEYBOARD:
-            # Použitie keyboard modulu pre šípky
-            print("\nPoužite šípky ↑↓ na výber a Enter na potvrdenie")
-            print("Alebo zadajte číslo (1-5) a stlačte Enter")
-            
-            potvrdene = False
-            while not potvrdene:
-                try:
-                    event = keyboard.read_event(suppress=True)
-                    if event.event_type == keyboard.KEY_DOWN:
-                        if event.name == 'up':
-                            vybrana_polozka = max(1, vybrana_polozka - 1)
-                            # Obnovíme menu s novým výberom
-                            zobraz_menu(vybrana_polozka)
-                            print("\nPoužite šípky ↑↓ na výber a Enter na potvrdenie")
-                            print("Alebo zadajte číslo (1-5) a stlačte Enter")
-                        elif event.name == 'down':
-                            vybrana_polozka = min(5, vybrana_polozka + 1)
-                            # Obnovíme menu s novým výberom
-                            zobraz_menu(vybrana_polozka)
-                            print("\nPoužite šípky ↑↓ na výber a Enter na potvrdenie")
-                            print("Alebo zadajte číslo (1-5) a stlačte Enter")
-                        elif event.name == 'enter':
-                            # Potvrdenie výberu
-                            potvrdene = True
-                            break
-                        elif event.name.isdigit():
-                            cislo = int(event.name)
-                            if 1 <= cislo <= 5:
-                                vybrana_polozka = cislo
-                                # Obnovíme menu s novým výberom
-                                zobraz_menu(vybrana_polozka)
-                                print("\nPoužite šípky ↑↓ na výber a Enter na potvrdenie")
-                                print("Alebo zadajte číslo (1-5) a stlačte Enter")
-                                # Čakáme na Enter
-                                keyboard.wait('enter')
-                                potvrdene = True
-                                break
-                except Exception:
-                    # Fallback na číselný vstup
-                    potvrdene = True
-                    break
-        else:
-            # Fallback na číselný vstup
-            try:
-                vstup = input("\nVyberte možnosť (1-5): ").strip()
-                if vstup.isdigit():
-                    vybrana_polozka = int(vstup)
-                else:
+        # Jednoduchý číselný vstup bez blokovania klávesnice
+        try:
+            vstup = input("\nVyberte možnosť (1-5): ").strip()
+            if vstup.isdigit():
+                vybrana_polozka = int(vstup)
+                if vybrana_polozka < 1 or vybrana_polozka > 5:
+                    print("Prosím zadajte číslo medzi 1 a 5.")
                     continue
-            except (KeyboardInterrupt, EOFError):
-                vybrana_polozka = 5  # Ukončiť
-            except:
+            else:
+                print("Prosím zadajte platné číslo (1-5).")
                 continue
+        except (KeyboardInterrupt, EOFError):
+            vybrana_polozka = 5  # Ukončiť
+        except:
+            continue
         
         # Spracovanie výberu
         if vybrana_polozka == 1:
